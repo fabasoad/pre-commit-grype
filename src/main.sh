@@ -25,6 +25,7 @@ main() {
   _validate_prerequisites
 
   cmd_grype_dir="grype-dir"
+  cmd_grype_image="grype-image"
 
   cmd_actual="${1}"
   shift
@@ -51,8 +52,11 @@ main() {
     "${cmd_grype_dir}")
       grype_dir "${all_args_map["grype-args"]}"
       ;;
+    "${cmd_grype_image}")
+      grype_image "${all_args_map["grype-args"]}"
+      ;;
     *)
-      validate_enum "${cmd_actual}" "${cmd_grype_dir}"
+      validate_enum "${cmd_actual}" "${cmd_grype_dir},${cmd_grype_image}"
       ;;
   esac
 }

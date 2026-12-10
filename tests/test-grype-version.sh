@@ -6,18 +6,24 @@ SRC_DIR="${ROOT_DIR}/src"
 
 test_grype_version_param_precedence() {
   command="${1}"
-  grype_version_cmd="${2}"
-  grype_version_env_var="${3}"
-  version_expected="${4}"
+  target="${2}"
+  grype_version_cmd="${3}"
+  grype_version_env_var="${4}"
+  version_expected="${5}"
 
   test_name="${FUNCNAME:-${0##*/}}: $@"
+
+  grype_args="--grype-args=--quiet"
+  if [ -n "${target}" ]; then
+    grype_args="--grype-args=${target} --quiet"
+  fi
 
   if command -v grype &> /dev/null; then
     echo "[SKIP] ${test_name} - grype installed globally"
   else
     output=$(PRE_COMMIT_GRYPE_GRYPE_VERSION="${grype_version_env_var}" \
       "${SRC_DIR}/main.sh" "${command}" \
-      "--grype-args=--quiet --hook-args=--log-level=info --grype-version=${grype_version_cmd}" \
+      "${grype_args} --hook-args=--log-level=info --grype-version=${grype_version_cmd}" \
       2>&1 >/dev/null)
 
     version_actual=$(echo "${output}" | grep 'Grype version:' | sed 's/.*Grype version: \([0-9.]*\).*/\1/')
@@ -33,17 +39,23 @@ test_grype_version_param_precedence() {
 
 test_grype_version_env_var() {
   command="${1}"
-  grype_version_env_var="${2}"
+  target="${2}"
+  grype_version_env_var="${3}"
   version_expected="${grype_version_env_var}"
 
   test_name="${FUNCNAME:-${0##*/}}: $@"
+
+  grype_args="--grype-args=--quiet"
+  if [ -n "${target}" ]; then
+    grype_args="--grype-args=${target} --quiet"
+  fi
 
   if command -v grype &> /dev/null; then
     echo "[SKIP] ${test_name} - grype installed globally"
   else
     output=$(PRE_COMMIT_GRYPE_GRYPE_VERSION="${grype_version_env_var}" \
       "${SRC_DIR}/main.sh" "${command}" \
-      "--grype-args=--quiet --hook-args=--log-level=info" \
+      "${grype_args} --hook-args=--log-level=info" \
       2>&1 >/dev/null)
 
     version_actual=$(echo "${output}" | grep 'Grype version:' | sed 's/.*Grype version: \([0-9.]*\).*/\1/')
@@ -59,10 +71,13 @@ test_grype_version_env_var() {
 
 main() {
   printf "\nTesting %s...\n" "$(basename "$0")"
-  test_grype_version_param_precedence "grype-dir" "0.79.2" "0.79.3" "0.79.2"
-  test_grype_version_param_precedence "grype-dir" "0.79.3" "0.79.2" "0.79.3"
-  test_grype_version_env_var "grype-dir" "0.79.2"
-  printf "[PASS] Total 3 tests passed\n"
+  test_grype_version_param_precedence "grype-dir" "" "0.79.2" "0.79.3" "0.79.2"
+  test_grype_version_param_precedence "grype-dir" "" "0.79.3" "0.79.2" "0.79.3"
+  test_grype_version_env_var "grype-dir" "" "0.79.2"
+  test_grype_version_param_precedence "grype-image" "registry:alpine:3.19" "0.79.2" "0.79.3" "0.79.2"
+  test_grype_version_param_precedence "grype-image" "registry:alpine:3.19" "0.79.3" "0.79.2" "0.79.3"
+  test_grype_version_env_var "grype-image" "registry:alpine:3.19" "0.79.2"
+  printf "[PASS] Total 6 tests passed\n"
 }
 
 main "$@"
