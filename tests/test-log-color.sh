@@ -6,15 +6,21 @@ SRC_DIR="${ROOT_DIR}/src"
 
 test_log_color_param_precedence() {
   command="${1}"
-  log_color_cmd="${2}"
-  log_color_env_var="${3}"
-  color_expected="${4}"
+  target="${2}"
+  log_color_cmd="${3}"
+  log_color_env_var="${4}"
+  color_expected="${5}"
 
   test_name="${FUNCNAME:-${0##*/}}: $@"
 
+  grype_args="--grype-args=--quiet"
+  if [ -n "${target}" ]; then
+    grype_args="--grype-args=${target} --quiet"
+  fi
+
   output=$(PRE_COMMIT_GRYPE_LOG_COLOR="${log_color_env_var}" \
     "${SRC_DIR}/main.sh" "${command}" \
-    "--grype-args=--quiet --hook-args=--log-level=debug --log-color=${log_color_cmd}" \
+    "${grype_args} --hook-args=--log-level=debug --log-color=${log_color_cmd}" \
     2>&1 >/dev/null)
 
   actual=$(echo "${output}" | grep '\[22m')
@@ -33,14 +39,20 @@ test_log_color_param_precedence() {
 
 test_log_color_env_var() {
   command="${1}"
-  log_color_env_var="${2}"
+  target="${2}"
+  log_color_env_var="${3}"
   color_expected="${log_color_env_var}"
 
   test_name="${FUNCNAME:-${0##*/}}: $@"
 
+  grype_args="--grype-args=--quiet"
+  if [ -n "${target}" ]; then
+    grype_args="--grype-args=${target} --quiet"
+  fi
+
   output=$(PRE_COMMIT_GRYPE_LOG_COLOR="${log_color_env_var}" \
     "${SRC_DIR}/main.sh" "${command}" \
-    "--grype-args=--quiet --hook-args=--log-level=debug" \
+    "${grype_args} --hook-args=--log-level=debug" \
     2>&1 >/dev/null)
 
   actual=$(echo "${output}" | grep '\[22m')
@@ -59,11 +71,15 @@ test_log_color_env_var() {
 
 main() {
   printf "\nTesting %s...\n" "$(basename "$0")"
-  test_log_color_param_precedence "grype-dir" "true" "false" "true"
-  test_log_color_param_precedence "grype-dir" "false" "true" "false"
-  test_log_color_env_var "grype-dir" "true"
-  test_log_color_env_var "grype-dir" "false"
-  printf "[PASS] Total 4 tests passed\n"
+  test_log_color_param_precedence "grype-dir" "" "true" "false" "true"
+  test_log_color_param_precedence "grype-dir" "" "false" "true" "false"
+  test_log_color_env_var "grype-dir" "" "true"
+  test_log_color_env_var "grype-dir" "" "false"
+  test_log_color_param_precedence "grype-image" "registry:alpine:3.19" "true" "false" "true"
+  test_log_color_param_precedence "grype-image" "registry:alpine:3.19" "false" "true" "false"
+  test_log_color_env_var "grype-image" "registry:alpine:3.19" "true"
+  test_log_color_env_var "grype-image" "registry:alpine:3.19" "false"
+  printf "[PASS] Total 8 tests passed\n"
 }
 
 main "$@"

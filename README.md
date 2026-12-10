@@ -14,6 +14,7 @@
   - [Prerequisites](#prerequisites)
   - [Hooks](#hooks)
     - [grype-dir](#grype-dir)
+    - [grype-image](#grype-image)
   - [Customization](#customization)
     - [Description](#description)
     - [Parameters](#parameters)
@@ -59,6 +60,29 @@ repos:
     rev: <rev>
     hooks:
       - id: grype-dir
+```
+
+### grype-image
+
+This hook runs [grype](https://github.com/anchore/grype?tab=readme-ov-file#supported-sources)
+command against a container image. Unlike `grype-dir` it does not hardcode the
+scan target, so pass the image as the first `--grype-args` argument. The image
+is taken from the local container runtime by default, or pulled directly from
+a registry if you use an explicit scheme such as `registry:`.
+
+The hook is scoped to `Dockerfile` files (`files: Dockerfile`), i.e. it runs
+only when a `Dockerfile` changes. The `Dockerfile` itself is not scanned - it
+is only the trigger. The scanned image is the one named in `--grype-args`,
+which is expected to be the image built from that `Dockerfile`.
+
+```yaml
+repos:
+  - repo: https://github.com/fabasoad/pre-commit-grype
+    rev: <rev>
+    hooks:
+      - id: grype-image
+        args:
+          - --grype-args=registry:myimage:latest --fail-on low
 ```
 
 ## Customization

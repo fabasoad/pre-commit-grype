@@ -6,15 +6,21 @@ SRC_DIR="${ROOT_DIR}/src"
 
 test_log_level_param_precedence() {
   command="${1}"
-  log_level_cmd="${2}"
-  log_level_env_var="${3}"
-  debug_expected="${4}"
+  target="${2}"
+  log_level_cmd="${3}"
+  log_level_env_var="${4}"
+  debug_expected="${5}"
 
   test_name="${FUNCNAME:-${0##*/}}: $@"
 
+  grype_args="--grype-args=--quiet"
+  if [ -n "${target}" ]; then
+    grype_args="--grype-args=${target} --quiet"
+  fi
+
   output=$(PRE_COMMIT_GRYPE_LOG_LEVEL="${log_level_env_var}" \
     "${SRC_DIR}/main.sh" "${command}" \
-    "--grype-args=--quiet --hook-args=--log-level=${log_level_cmd}" \
+    "${grype_args} --hook-args=--log-level=${log_level_cmd}" \
     2>&1 >/dev/null)
 
   actual=$(echo "${output}" | grep "debug")
@@ -33,14 +39,20 @@ test_log_level_param_precedence() {
 
 test_log_level_env_var() {
   command="${1}"
-  log_level_env_var="${2}"
-  debug_expected="${3}"
+  target="${2}"
+  log_level_env_var="${3}"
+  debug_expected="${4}"
 
   test_name="${FUNCNAME:-${0##*/}}: $@"
 
+  grype_args="--grype-args=--quiet"
+  if [ -n "${target}" ]; then
+    grype_args="--grype-args=${target} --quiet"
+  fi
+
   output=$(PRE_COMMIT_GRYPE_LOG_LEVEL="${log_level_env_var}" \
     "${SRC_DIR}/main.sh" "${command}" \
-    "--grype-args=--quiet" \
+    "${grype_args}" \
     2>&1 >/dev/null)
 
   actual=$(echo "${output}" | grep "debug")
@@ -59,11 +71,15 @@ test_log_level_env_var() {
 
 main() {
   printf "\nTesting %s...\n" "$(basename "$0")"
-  test_log_level_param_precedence "grype-dir" "info" "debug" "false"
-  test_log_level_param_precedence "grype-dir" "debug" "info" "true"
-  test_log_level_env_var "grype-dir" "debug" "true"
-  test_log_level_env_var "grype-dir" "info" "false"
-  printf "[PASS] Total 4 tests passed\n"
+  test_log_level_param_precedence "grype-dir" "" "info" "debug" "false"
+  test_log_level_param_precedence "grype-dir" "" "debug" "info" "true"
+  test_log_level_env_var "grype-dir" "" "debug" "true"
+  test_log_level_env_var "grype-dir" "" "info" "false"
+  test_log_level_param_precedence "grype-image" "registry:alpine:3.19" "info" "debug" "false"
+  test_log_level_param_precedence "grype-image" "registry:alpine:3.19" "debug" "info" "true"
+  test_log_level_env_var "grype-image" "registry:alpine:3.19" "debug" "true"
+  test_log_level_env_var "grype-image" "registry:alpine:3.19" "info" "false"
+  printf "[PASS] Total 8 tests passed\n"
 }
 
 main "$@"

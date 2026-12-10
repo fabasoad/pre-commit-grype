@@ -6,3 +6,13 @@
   language: script
   pass_filenames: false
   verbose: true
+
+- id: grype-image
+  name: Grype Image
+  description: Scans container image
+  entry: src/main.sh "grype-image"
+  language: script
+  pass_filenames: false
+  files: Dockerfile
+  types: [file, text]
+  verbose: true
