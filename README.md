@@ -34,7 +34,11 @@ then hook installs `grype-<version>` into a `.fabasoad/pre-commit-grype`
 temporary directory that will be removed after scanning is completed. Cached
 files are keyed by version, so requesting another
 [Grype version](#grype-version) downloads that version instead of reusing a
-stale cache.
+stale cache. The release archive is downloaded directly from
+[anchore/grype](https://github.com/anchore/grype/releases) and verified
+against the upstream-published `grype_<version>_checksums.txt` file before
+it is extracted. If the checksum does not match, the hook fails instead of
+running an unverified binary.
 
 ## Prerequisites
 
